@@ -1,0 +1,19 @@
+
+{
+  "name": "pig-desktop-pet",
+  "version": "1.0.0",
+  "description": "Simple pig desktop pet",
+  "main": "main.js",
+  "author": "PigOwner",
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "electron-packager . PigDesktopPet --platform=win32 --arch=x64 --out=dist --overwrite --asar --electron-zip-dir=C:\\Users\\User\\AppData\\Local\\electron\\Cache\\4b092cc678b6ff8448c5ab35fabca1710dccc91cfbff065280601a184126b0fe"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-packager": "^17.1.2"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}

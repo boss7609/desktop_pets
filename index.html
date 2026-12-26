@@ -1,0 +1,2241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: "Microsoft JhengHei", sans-serif;
+    }
+
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 3px 6px 6px;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    /* 頂部：小箭頭 + 直觀狀態列 */
+    #top-hud-wrap {
+	  width: 100%;
+	  max-width: 250px;
+	  display: flex;
+	  flex-direction: column;
+	  align-items: center;
+	  gap: 3px;
+	  margin-bottom: 3px;
+	  z-index: 40;
+	}
+
+    #toggle-row {
+	  width: auto;
+	  display: flex;
+	  align-items: center;
+	  justify-content: center;
+	  gap: 5px;
+	}
+
+    #arrow-toggle {
+      background: rgba(255, 253, 249, 0.96);
+      border: 1.5px solid #6d4c3d;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 10.5px;
+      line-height: 1.2;
+      color: #5a3e31;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+    }
+
+    #arrow-toggle:hover {
+      background: #ffe6ec;
+    }
+
+    #mini-summary {
+      background: rgba(255, 253, 249, 0.95);
+      border: 1.5px solid #6d4c3d;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 9.5px;
+      color: #5a3e31;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      white-space: nowrap;
+    }
+
+    #hud-card {
+	  width: 100%;
+	  background: rgba(255, 253, 249, 0.98);
+	  border: 1.5px solid #6d4c3d;
+	  border-radius: 12px;
+	  padding: 6px 9px;
+	  box-sizing: border-box;
+	  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.13);
+	  color: #5a3e31;
+	  font-size: 10px;
+	  display: flex;
+	  flex-direction: column;
+	  gap: 5px;
+	}
+
+    #hud-card.collapsed {
+      display: none;
+    }
+
+    .hud-top-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 9.2px;
+    }
+
+    .hud-bars {
+	  display: grid;
+	  grid-template-columns: repeat(2, 1fr);
+	  gap: 7px 12px;
+	}
+
+    .mini-stat {
+	  display: flex;
+	  flex-direction: column;
+	  gap: 2px;
+	}
+
+    .mini-stat-label {
+	  display: flex;
+	  justify-content: space-between;
+	  font-size: 9.5px;
+	}
+
+    .mini-bar-bg {
+	  width: 100%;
+	  height: 5px;
+	  background: #efe2da;
+	  border-radius: 999px;
+	  overflow: hidden;
+	}
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .fill-hunger { background: #ff8c69; }
+    .fill-thirst { background: #58b4ff; }
+    .fill-mood { background: #ff6b9d; }
+    .fill-energy { background: #4ecdc4; }
+
+    .hud-actions {
+	  display: flex;
+	  justify-content: space-between;
+	  gap: 4px;
+	  margin-top: 2px;
+	}
+
+    .hud-btn {
+	  flex: 1;
+	  background: #fff3f6;
+	  border: 1px solid #6d4c3d;
+	  border-radius: 7px;
+	  padding: 3px 0;
+	  font-size: 9.5px;
+	  color: #5a3e31;
+	  cursor: pointer;
+	}
+
+    .hud-btn:hover:not(:disabled) {
+      background: #ffd6e2;
+    }
+
+    /* 升級禮物盒 */
+    #gift-box {
+      position: fixed;
+      right: 150px;
+      bottom: 110px;
+      background: #fff4c2;
+      border: 2px solid #6d4c3d;
+      border-radius: 10px;
+      padding: 2.5px 6px;
+      font-size: 9.5px;
+      font-weight: bold;
+      color: #5a3e31;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      display: none;
+      z-index: 60;
+      animation: giftBounce 1.1s infinite ease-in-out;
+    }
+
+    #gift-box.show {
+      display: block;
+    }
+
+    @keyframes giftBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.05); }
+    }
+
+    /* 原地大便 */
+    #poop-item {
+      position: fixed;
+      left: 10px;
+      bottom: 8px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      z-index: 55;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+      animation: poopPop 0.3s ease;
+    }
+
+    #poop-item.show {
+      display: block;
+    }
+
+    @keyframes poopPop {
+      0% { transform: scale(0.4); }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    #bubble {
+      max-width: 230px;
+      background: #fffdf9;
+      border: 2px solid #6d4c3d;
+      border-radius: 14px;
+      padding: 3px 8px;
+      font-size: 10px;
+      color: #5a3e31;
+      text-align: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+      margin-bottom: 2px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    #bubble.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #pet-wrapper {
+      position: relative;
+      width: 116px;
+      height: 116px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      flex-shrink: 0;
+      z-index: 15;
+    }
+
+    #pet-wrapper.dragging {
+      cursor: grabbing;
+    }
+
+    #pet {
+      width: 116px;
+      height: 116px;
+      object-fit: contain;
+      -webkit-user-drag: none;
+      user-drag: none;
+      transition: transform 0.1s ease;
+    }
+
+    #pet.flip-right {
+      transform: scaleX(-1);
+    }
+
+    #pet-wrapper.dragging #pet:not(.flip-right) {
+      transform: scale(1.05);
+    }
+
+    #pet-wrapper.dragging #pet.flip-right {
+      transform: scaleX(-1) scale(1.05);
+    }
+
+    #pet.idle-anim:not(.flip-right) {
+      animation: breatheLeft 2.4s infinite ease-in-out;
+    }
+
+    #pet.idle-anim.flip-right {
+      animation: breatheRight 2.4s infinite ease-in-out;
+    }
+
+    @keyframes breatheLeft {
+      0%, 100% { transform: scaleX(1) scaleY(1); }
+      50% { transform: scaleX(1) scaleY(0.97) translateY(2px); }
+    }
+
+    @keyframes breatheRight {
+      0%, 100% { transform: scaleX(-1) scaleY(1); }
+      50% { transform: scaleX(-1) scaleY(0.97) translateY(2px); }
+    }
+
+    #ribbon-accessory {
+      position: absolute;
+      top: 5px;
+      font-size: 19px;
+      line-height: 1;
+      pointer-events: none;
+      display: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15));
+      z-index: 16;
+    }
+
+    #ribbon-accessory.show {
+      display: block;
+    }
+
+    /* Q1：右鍵主選單 */
+    #context-menu {
+      position: fixed;
+      display: none;
+      background: #fffdf9;
+      border: 2px solid #6d4c3d;
+      border-radius: 10px;
+      padding: 2px 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      z-index: 999;
+      min-width: 118px;
+    }
+
+    .menu-item {
+      padding: 3.5px 8px;
+      font-size: 10.5px;
+      line-height: 1.25;
+      color: #5a3e31;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .menu-item:hover {
+      background: #ffe6ec;
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: #ead9cf;
+      margin: 2px 0;
+    }
+
+    /* Q3：模式子選單往右長出 */
+    #mode-submenu {
+      position: fixed;
+      display: none;
+      background: #fffdf9;
+      border: 2px solid #6d4c3d;
+      border-radius: 10px;
+      padding: 2px 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+      z-index: 1002;
+      min-width: 104px;
+    }
+
+    #mode-submenu.show {
+      display: block;
+    }
+
+    .submenu-item {
+      padding: 3.5px 8px;
+      font-size: 10px;
+      color: #5a3e31;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .submenu-item:hover {
+      background: #ffe6ec;
+    }
+
+    .submenu-item.active {
+      background: #ffe0ea;
+      font-weight: bold;
+    }
+
+    /* Q2：浮層面板避開頂部狀態列（留在狀態列下方） */
+    .floating-panel {
+      position: fixed;
+      top: 8px;
+      left: 6px;
+      right: 6px;
+      max-height: 158px;
+      background: rgba(255, 253, 249, 0.99);
+      border: 2px solid #6d4c3d;
+      border-radius: 11px;
+      padding: 5px 7px;
+      box-sizing: border-box;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 1000;
+      color: #5a3e31;
+      font-size: 9.5px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .floating-panel.show {
+      display: flex;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 10px;
+      border-bottom: 1px solid #ead9cf;
+      padding-bottom: 2px;
+    }
+
+    .close-btn {
+      background: #ffe6ec;
+      border: 1px solid #6d4c3d;
+      border-radius: 6px;
+      padding: 0 5px;
+      font-size: 10px;
+      color: #5a3e31;
+      cursor: pointer;
+    }
+
+    /* 月曆樣式 */
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 8px;
+      color: #8a6554;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 1.5px;
+      max-height: 82px;
+      overflow-y: auto;
+    }
+
+    .cal-day {
+      height: 17px;
+      border: 1px solid #ead9cf;
+      border-radius: 4px;
+      background: #fffaf6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      line-height: 1;
+    }
+
+    .cal-day.empty {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .cal-day.checked {
+      background: #e6f9ed;
+      border-color: #48a868;
+      font-weight: bold;
+    }
+
+    .cal-day.today {
+      border: 1.5px solid #e05a87;
+      background: #fff0f5;
+      font-weight: bold;
+    }
+
+    .cal-check-mark {
+      font-size: 7px;
+      color: #2e8b57;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: #ffe0ea;
+      border: 1.5px solid #6d4c3d;
+      border-radius: 7px;
+      padding: 2.5px 6px;
+      font-size: 9.5px;
+      font-weight: bold;
+      color: #5a3e31;
+      cursor: pointer;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      background: #ffc8da;
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 背包與商店 */
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 1.5px 4px;
+      font-size: 9px;
+      border: 1px solid #6d4c3d;
+      border-radius: 6px;
+      background: #fff6f8;
+      color: #5a3e31;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #ffd4e2;
+      font-weight: bold;
+    }
+
+    .scroll-list {
+      max-height: 92px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+    }
+
+    .food-card {
+      border: 1px solid #e4d2c7;
+      border-radius: 7px;
+      padding: 2.5px 5px;
+      background: #fffdfb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .food-card.locked {
+      background: #f7f3f0;
+      opacity: 0.78;
+    }
+
+    .food-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .food-name {
+      font-weight: bold;
+      font-size: 9.2px;
+    }
+
+    .food-stats {
+      font-size: 8px;
+      color: #7a5848;
+    }
+
+    .wish-tag {
+      color: #c93b6b;
+      font-weight: bold;
+    }
+
+    .mini-btn {
+      background: #fff0f4;
+      border: 1px solid #6d4c3d;
+      border-radius: 5px;
+      padding: 1.5px 5px;
+      font-size: 8.5px;
+      color: #5a3e31;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mini-btn:hover:not(:disabled) {
+      background: #ffd6e2;
+    }
+
+    .mini-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 待機圖預覽與選擇器 */
+    .idle-picker-body {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .idle-preview-box {
+      width: 62px;
+      height: 68px;
+      border: 1.5px solid #6d4c3d;
+      border-radius: 8px;
+      background: #fff8f3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 2px;
+    }
+
+    .idle-preview-box img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+    }
+
+    .idle-preview-label {
+      font-size: 8px;
+      font-weight: bold;
+    }
+
+    .idle-option-list {
+      flex: 1;
+      max-height: 82px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .idle-option {
+      border: 1px solid #e4d2c7;
+      border-radius: 5px;
+      padding: 2px 5px;
+      font-size: 9px;
+      background: #fffdfb;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .idle-option.selected {
+      background: #ffe0ea;
+      border-color: #6d4c3d;
+      font-weight: bold;
+    }
+
+    /* 狀態面板細節 */
+    .stat-row {
+      margin: 0.5px 0;
+    }
+
+    .stat-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8.5px;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 3.5px;
+      background: #f0e4dc;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .bar-hunger { background: #ff8c69; }
+    .bar-thirst { background: #58b4ff; }
+    .bar-mood { background: #ff6b9d; }
+    .bar-energy { background: #4ecdc4; }
+    .bar-exp { background: #ffd166; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px 6px;
+      font-size: 8.5px;
+    }
+
+    .shop-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      padding-top: 1.5px;
+      border-top: 1px solid #ead9cf;
+      font-size: 8.5px;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <!-- 頂部：小箭頭 + 直觀狀態列 -->
+    <div id="top-hud-wrap">
+      <div id="toggle-row">
+        <button id="arrow-toggle" title="展開/收合狀態列">▾ 狀態</button>
+        <div id="mini-summary">Lv.1 · 🪙100 · 🚽0/3</div>
+      </div>
+
+      <div id="hud-card">
+        <div class="hud-top-line">
+          <span id="hud-lv-exp">Lv.1 (0/20⭐)</span>
+          <span id="hud-coins-bladder">🪙100 · 🚽0/3</span>
+        </div>
+        <div class="hud-bars">
+          <div class="mini-stat">
+            <div class="mini-stat-label"><span>🍗</span><span id="hud-val-hunger">80</span></div>
+            <div class="mini-bar-bg"><div class="mini-bar-fill fill-hunger" id="hud-bar-hunger" style="width:80%"></div></div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label"><span>💧</span><span id="hud-val-thirst">80</span></div>
+            <div class="mini-bar-bg"><div class="mini-bar-fill fill-thirst" id="hud-bar-thirst" style="width:80%"></div></div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label"><span>💗</span><span id="hud-val-mood">80</span></div>
+            <div class="mini-bar-bg"><div class="mini-bar-fill fill-mood" id="hud-bar-mood" style="width:80%"></div></div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label"><span>⚡</span><span id="hud-val-energy">100</span></div>
+            <div class="mini-bar-bg"><div class="mini-bar-fill fill-energy" id="hud-bar-energy" style="width:100%"></div></div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button class="hud-btn" id="hud-btn-food" title="食物背包與商店">🍽️食</button>
+          <button class="hud-btn" id="hud-btn-calendar" title="每日打卡月曆">📅簽</button>
+          <button class="hud-btn" id="hud-btn-idle-picker" title="選擇與預覽待機圖">🖼️圖</button>
+          <button class="hud-btn" id="hud-btn-sleep" title="睡覺/叫醒">💤睡</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="gift-box" title="點擊領取升級禮物">🎁 升級禮物</div>
+    <div id="bubble"></div>
+    <div id="pet-wrapper">
+      <div id="ribbon-accessory" title="蝴蝶結">🎀</div>
+      <img id="pet" class="idle-anim" src="pig_idle_01.webp" alt="小豬桌寵" draggable="false">
+    </div>
+    <div id="poop-item" title="點擊清理大便">💩</div>
+  </div>
+
+  <!-- 右鍵選單 -->
+  <div id="context-menu">
+    <div class="menu-item" id="menu-calendar">📅 每日打卡月曆</div>
+    <div class="menu-item" id="menu-food">🍽️ 食物與商店</div>
+    <div class="menu-item" id="menu-play">🎾 一起玩耍</div>
+    <div class="menu-item" id="menu-toilet">🚽 去上廁所</div>
+    <div class="menu-item" id="menu-sleep">💤 睡覺 / 叫醒</div>
+    <div class="menu-item" id="menu-mode-trigger">🧭 切換模式 ▸</div>
+    <div class="menu-item" id="menu-switch-idle">🖼️ 待機圖庫</div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" id="menu-status">📊 狀態與裝飾</div>
+    <div class="menu-item" id="menu-quit">👋 離開桌寵</div>
+  </div>
+
+  <!-- 模式子選單（往右長出） -->
+  <div id="mode-submenu">
+    <div class="submenu-item" data-mode="stationary">📍 定點模式</div>
+    <div class="submenu-item" data-mode="walk">🚶 走路模式</div>
+    <div class="submenu-item" data-mode="random">🎲 隨機模式</div>
+  </div>
+
+  <!-- 1. 每日打卡月曆浮層 -->
+  <div id="calendar-panel" class="floating-panel">
+    <div class="panel-header">
+      <span id="cal-month-title">📅 本月打卡</span>
+      <button class="close-btn" id="close-calendar">✕</button>
+    </div>
+    <div class="calendar-weekdays">
+      <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+    </div>
+    <div class="calendar-grid" id="calendar-grid"></div>
+    <button class="primary-btn" id="btn-checkin">✅ 今日打卡領獎</button>
+  </div>
+
+  <!-- 2. 食物與奶茶背包／商店浮層 -->
+  <div id="food-panel" class="floating-panel">
+    <div class="panel-header">
+      <span id="food-panel-title">🍽️ 食物與奶茶 (🪙100)</span>
+      <button class="close-btn" id="close-food">✕</button>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-bag">🎒 背包</button>
+      <button class="tab-btn" id="tab-shop">🛒 商店</button>
+    </div>
+    <div class="scroll-list" id="food-list"></div>
+  </div>
+
+  <!-- 3. 待機圖片選擇＋即時預覽浮層 -->
+  <div id="idle-picker-panel" class="floating-panel">
+    <div class="panel-header">
+      <span>🖼️ 選擇待機圖與預覽</span>
+      <button class="close-btn" id="close-idle-picker">✕</button>
+    </div>
+    <div class="idle-picker-body">
+      <div class="idle-preview-box">
+        <img id="idle-preview-img" src="pig_idle_01.webp" alt="預覽">
+        <div class="idle-preview-label" id="idle-preview-text">待機 01</div>
+      </div>
+      <div class="idle-option-list" id="idle-option-list"></div>
+    </div>
+    <button class="primary-btn" id="btn-apply-idle">✅ 套用這張待機圖</button>
+  </div>
+
+  <!-- 4. 狀態與裝飾浮層 -->
+  <div id="status-panel" class="floating-panel">
+    <div class="panel-header">
+      <span id="panel-title">🐷 小豬 Lv.1</span>
+      <button class="close-btn" id="close-panel">✕</button>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-label"><span>🍗 飽食</span><span id="val-hunger">80/100</span></div>
+      <div class="bar-bg"><div class="bar-fill bar-hunger" id="bar-hunger" style="width: 80%"></div></div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-label"><span>💧 口渴</span><span id="val-thirst">80/100</span></div>
+      <div class="bar-bg"><div class="bar-fill bar-thirst" id="bar-thirst" style="width: 80%"></div></div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-label"><span>💗 心情</span><span id="val-mood">80/100</span></div>
+      <div class="bar-bg"><div class="bar-fill bar-mood" id="bar-mood" style="width: 80%"></div></div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-label"><span>⚡ 精力</span><span id="val-energy">100/100</span></div>
+      <div class="bar-bg"><div class="bar-fill bar-energy" id="bar-energy" style="width: 100%"></div></div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-label"><span>⭐ 經驗</span><span id="val-exp">0/20</span></div>
+      <div class="bar-bg"><div class="bar-fill bar-exp" id="bar-exp" style="width: 0%"></div></div>
+    </div>
+
+    <div class="meta-grid">
+      <div>🪙 金幣：<strong id="val-coins">100</strong></div>
+      <div>🚽 尿意：<strong id="val-bladder">0/3</strong></div>
+    </div>
+
+    <div class="shop-row">
+      <span>🎀 蝴蝶結 (50🪙)</span>
+      <button class="mini-btn" id="btn-ribbon">購買</button>
+    </div>
+    <div class="shop-row">
+      <span>🧪 測試</span>
+      <div style="display:flex; gap:2px;">
+        <button class="mini-btn" id="btn-reset-daily">重簽</button>
+        <button class="mini-btn" id="btn-add-coins">+50🪙</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    const SAVE_KEY = 'pig_desktop_pet_save_v5';
+
+    const BASE_IDLE_IMAGES = [
+      { id: 'idle_01', label: '待機 01', src: 'pig_idle_01.webp', unlockLv: 1 },
+      { id: 'idle_02', label: '待機 02', src: 'pig_idle_02.webp', unlockLv: 1 }
+    ];
+
+    const LEVEL_IDLE_IMAGES = [
+      { id: 'idle_lv5', label: 'Lv.5 專屬', src: 'pig_idle_lv5.webp', unlockLv: 5 },
+      { id: 'idle_lv10', label: 'Lv.10 專屬', src: 'pig_idle_lv10.webp', unlockLv: 10 },
+      { id: 'idle_lv15', label: 'Lv.15 專屬', src: 'pig_idle_lv15.webp', unlockLv: 15 },
+      { id: 'idle_lv20', label: 'Lv.20 專屬', src: 'pig_idle_lv20.webp', unlockLv: 20 },
+      { id: 'idle_lv30', label: 'Lv.30 專屬', src: 'pig_idle_lv30.webp', unlockLv: 30 }
+    ];
+
+    const DRAG_IMAGES = [
+      'pig_drag_01.webp',
+      'pig_drag_02.webp',
+      'pig_drag_03.webp'
+    ];
+
+    const PAT_IMAGES = [
+      'pig_pat_01.webp',
+      'pig_pat_02.webp'
+    ];
+
+    const SLEEP_IMAGES = [
+      'pig_sleep_01.webp',
+      'pig_sleep_02.webp'
+    ];
+
+    const MISCHIEF_IMAGES = [
+      'pig_mischief_01.webp',
+      'pig_mischief_02.webp',
+      'pig_mischief_03.webp'
+    ];
+
+    const DRINK_IMAGES = [
+      'pig_drink_01.webp',
+      'pig_drink_02.webp'
+    ];
+
+    const RAN_EVENTS = [
+      { src: 'pig_ran_sneeze.webp', msg: '🤧 阿啾～！打個大噴嚏！' },
+      { src: 'pig_ran_fan.webp', msg: '🌀 吹電風扇好涼快～呼呼呼！' },
+      { src: 'pig_ran_sh.webp', msg: '🚿 嘩啦啦洗澡去～香噴噴！' }
+    ];
+
+    const STATIC_IMAGES = {
+      question: 'pig_question.webp',
+      eat: 'pig_eat_01.webp',
+      toilet: 'pig_toilet_01.webp',
+      walk: [
+        'pig_left_walk1.png',
+        'pig_left_walk2.png',
+        'pig_left_walk3.png'
+      ]
+    };
+
+    const CONSUMABLES = [
+      {
+        id: 'apple',
+        type: 'food',
+        name: '脆甜蘋果',
+        icon: '🍎',
+        unlockLv: 1,
+        price: 10,
+        hunger: 15,
+        thirst: 0,
+        mood: 5,
+        exp: 3,
+        msg: '🍎 喀滋喀滋～蘋果好甜！'
+      },
+      {
+        id: 'milktea',
+        type: 'drink',
+        name: '珍珠奶茶',
+        icon: '🧋',
+        unlockLv: 1,
+        price: 15,
+        hunger: 5,
+        thirst: 35,
+        mood: 12,
+        exp: 5,
+        msg: '🧋 吸溜～珍奶好幸福！'
+      },
+      {
+        id: 'croissant',
+        type: 'food',
+        name: '奶油可頌',
+        icon: '🥐',
+        unlockLv: 2,
+        price: 25,
+        hunger: 28,
+        thirst: -5,
+        mood: 10,
+        exp: 7,
+        msg: '🥐 奶香酥脆～小豬眼睛亮晶晶！'
+      },
+      {
+        id: 'daifuku',
+        type: 'food',
+        name: '草莓大福',
+        icon: '🍓',
+        unlockLv: 4,
+        price: 50,
+        hunger: 45,
+        thirst: 5,
+        mood: 18,
+        exp: 14,
+        msg: '🍓 酸甜軟Q～幸福到快飛起來啦！'
+      },
+      {
+        id: 'truffle',
+        type: 'food',
+        name: '皇家松露宴',
+        icon: '👑',
+        unlockLv: 7,
+        price: 100,
+        hunger: 70,
+        thirst: 10,
+        mood: 30,
+        exp: 28,
+        msg: '👑 皇家松露宴！豬生巔峰太享受啦～'
+      }
+    ];
+
+    const MODE_LABELS = {
+      stationary: '定點模式',
+      walk: '走路模式',
+      random: '隨機模式'
+    };
+
+    const PAT_EXP_WINDOW_MS = 5 * 60 * 1000;
+    const PAT_EXP_MAX_COUNT = 10;
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function getDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function clampStat(val) {
+      return Math.max(0, Math.min(100, Math.round(val)));
+    }
+
+    function getCheckinCoinsByEnergy(energy) {
+      if (energy >= 80) return 30;
+      if (energy >= 40) return 25;
+      return 20;
+    }
+
+    function getDefaultSave() {
+      return {
+        hunger: 80,
+        thirst: 80,
+        mood: 80,
+        energy: 100,
+        bladder: 0,
+        hasPoop: false,
+        exp: 0,
+        level: 1,
+        coins: 100,
+        affection: 0,
+        pendingGifts: 0,
+        checkedDates: [],
+        inventory: {
+          apple: 2,
+          milktea: 1,
+          croissant: 0,
+          daifuku: 0,
+          truffle: 0
+        },
+        selectedIdleId: 'idle_01',
+        moveMode: 'stationary',
+        ownedRibbon: false,
+        wearingRibbon: false,
+        hudCollapsed: false,
+		lastSavedAt: Date.now()
+      };
+    }
+
+    function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return getDefaultSave();
+
+    const parsed = JSON.parse(raw);
+    const def = getDefaultSave();
+
+    const data = {
+      ...def,
+      ...parsed,
+      checkedDates: Array.isArray(parsed.checkedDates)
+        ? parsed.checkedDates
+        : [],
+      inventory: {
+        ...def.inventory,
+        ...(parsed.inventory || {})
+      }
+    };
+
+    // 計算離線經過時間
+    const now = Date.now();
+    const lastTime = Number(parsed.lastSavedAt) || now;
+    const elapsed = Math.max(0, now - lastTime);
+
+    // 每滿 8 分鐘，四項指數各下降 1
+    const decay = Math.floor(elapsed / (8 * 60 * 1000));
+
+    if (decay > 0) {
+      data.hunger = clampStat(data.hunger - decay);
+      data.thirst = clampStat(data.thirst - decay);
+      data.mood = clampStat(data.mood - decay);
+      data.energy = clampStat(data.energy - decay);
+    }
+
+    data.lastSavedAt = now;
+
+    return data;
+
+  } catch {
+    return getDefaultSave();
+  }
+}
+
+    let petData = loadSave();
+
+    const sessionDragImage = pickRandom(DRAG_IMAGES);
+    const initialIdleObj = pickRandom(BASE_IDLE_IMAGES);
+    petData.selectedIdleId = initialIdleObj.id;
+
+    let foodTab = 'bag';
+    let wishedItemId = null;
+    let previewIdleId = petData.selectedIdleId;
+    let patExpTimestamps = [];
+    let bladderOverflowTimer = null;
+
+    function saveData() {
+	  petData.lastSavedAt = Date.now();
+	  localStorage.setItem(SAVE_KEY, JSON.stringify(petData));
+	}
+	// 關閉程式前保存最後狀態
+window.addEventListener('beforeunload', saveData);
+    function getExpNeeded(level) {
+      return level * 20;
+    }
+
+    function gainExpAndCheckLevel(amount) {
+      if (amount <= 0) return false;
+      petData.exp += amount;
+      let leveledUp = false;
+      while (petData.exp >= getExpNeeded(petData.level)) {
+        petData.exp -= getExpNeeded(petData.level);
+        petData.level += 1;
+        petData.pendingGifts += 1;
+        leveledUp = true;
+      }
+      return leveledUp;
+    }
+
+    function getUnlockedIdleImages() {
+      const unlockedLevelIdle = LEVEL_IDLE_IMAGES.filter((item) => petData.level >= item.unlockLv);
+      return [...BASE_IDLE_IMAGES, ...unlockedLevelIdle];
+    }
+
+    function getCurrentIdleImageObj() {
+      const pool = getUnlockedIdleImages();
+      return pool.find((item) => item.id === petData.selectedIdleId) || pool[0];
+    }
+
+    function isItemUnlocked(item) {
+      return petData.level >= item.unlockLv;
+    }
+
+    const petWrapper = document.getElementById('pet-wrapper');
+    const pet = document.getElementById('pet');
+    const ribbonEl = document.getElementById('ribbon-accessory');
+    const giftBox = document.getElementById('gift-box');
+    const poopItem = document.getElementById('poop-item');
+    const bubble = document.getElementById('bubble');
+    const menu = document.getElementById('context-menu');
+    const modeSubmenu = document.getElementById('mode-submenu');
+    const menuCalendar = document.getElementById('menu-calendar');
+    const menuSleep = document.getElementById('menu-sleep');
+    const menuModeTrigger = document.getElementById('menu-mode-trigger');
+
+    const calendarPanel = document.getElementById('calendar-panel');
+    const foodPanel = document.getElementById('food-panel');
+    const idlePickerPanel = document.getElementById('idle-picker-panel');
+    const statusPanel = document.getElementById('status-panel');
+    const hudCard = document.getElementById('hud-card');
+    const arrowToggle = document.getElementById('arrow-toggle');
+
+    let state = 'idle';
+    let stateTimer = null;
+    let bubbleTimer = null;
+    let walkFrameTimer = null;
+    let walkMoveTimer = null;
+    let randomWalkCycleTimer = null;
+    let sleepRegenTimer = null;
+
+    let walkIndex = 0;
+    let walkDir = -1;
+    let isMovingStep = false;
+
+    let clickTimestamps = [];
+
+    let isPointerDown = false;
+    let isDragging = false;
+    let downClientX = 0;
+    let downClientY = 0;
+	// ==================================
+// 透明區域滑鼠穿透
+// ==================================
+
+let mouseIgnoreState = null;
+
+function updateMouse穿透(e) {
+  const target = e.target;
+
+  const interactive = target instanceof Element && !!target.closest(
+    '#pet-wrapper, ' +
+    '#gift-box, ' +
+    '#poop-item, ' +
+    '#bubble, ' +
+    '#context-menu, ' +
+    '#mode-submenu, ' +
+    '#top-hud-wrap, ' +
+    '#calendar-panel.show, ' +
+    '#food-panel.show, ' +
+    '#idle-picker-panel.show, ' +
+    '#status-panel.show'
+  );
+
+  const shouldIgnore = !interactive;
+
+	  if (mouseIgnoreState !== shouldIgnore) {
+		mouseIgnoreState = shouldIgnore;
+		ipcRenderer.send('set-mouse-ignore', shouldIgnore);
+	  }
+	}
+
+	document.addEventListener('mousemove', updateMouse穿透);
+
+	document.addEventListener('mouseleave', () => {
+	  mouseIgnoreState = true;
+	  ipcRenderer.send('set-mouse-ignore', true);
+	});
+    function closeAllModals() {
+      calendarPanel.classList.remove('show');
+      foodPanel.classList.remove('show');
+      idlePickerPanel.classList.remove('show');
+      statusPanel.classList.remove('show');
+      modeSubmenu.classList.remove('show');
+    }
+
+    function hideMenus() {
+      menu.style.display = 'none';
+      modeSubmenu.classList.remove('show');
+    }
+
+    function showBubble(text, duration = 2200) {
+      bubble.textContent = text;
+      bubble.classList.add('show');
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => {
+        bubble.classList.remove('show');
+      }, duration);
+    }
+
+    function renderCalendar() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const todayKey = getDateKey(now);
+      const checkedSet = new Set(petData.checkedDates);
+
+      document.getElementById('cal-month-title').textContent =
+        `📅 ${year}年${month + 1}月 打卡 (${petData.checkedDates.length}天)`;
+
+      const firstDayWeekday = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < firstDayWeekday; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'cal-day empty';
+        grid.appendChild(emptyCell);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateObj = new Date(year, month, day);
+        const key = getDateKey(dateObj);
+        const isChecked = checkedSet.has(key);
+        const isToday = key === todayKey;
+
+        const cell = document.createElement('div');
+        cell.className = 'cal-day';
+        if (isChecked) cell.classList.add('checked');
+        if (isToday) cell.classList.add('today');
+
+        cell.innerHTML = `<span>${day}</span><span class="cal-check-mark">${isChecked ? '✓' : ''}</span>`;
+        grid.appendChild(cell);
+      }
+
+      const btnCheckin = document.getElementById('btn-checkin');
+      const alreadyToday = checkedSet.has(todayKey);
+      const rewardCoins = getCheckinCoinsByEnergy(petData.energy);
+      btnCheckin.disabled = alreadyToday;
+      btnCheckin.textContent = alreadyToday
+        ? '✅ 今日已打卡'
+        : `✅ 打卡領 +${rewardCoins}🪙 +2🍎 (⚡${petData.energy})`;
+    }
+
+    function renderFoodPanel() {
+      document.getElementById('food-panel-title').textContent =
+        `🍽️ 食物與奶茶 (Lv.${petData.level} · 🪙${petData.coins})`;
+      document.getElementById('tab-bag').classList.toggle('active', foodTab === 'bag');
+      document.getElementById('tab-shop').classList.toggle('active', foodTab === 'shop');
+
+      const listEl = document.getElementById('food-list');
+      listEl.innerHTML = '';
+
+      CONSUMABLES.forEach((item) => {
+        const count = petData.inventory[item.id] || 0;
+        const unlocked = isItemUnlocked(item);
+        const isWished = wishedItemId === item.id;
+        const card = document.createElement('div');
+        card.className = 'food-card' + (!unlocked && foodTab === 'shop' ? ' locked' : '');
+
+        const statParts = [];
+        if (item.hunger) statParts.push(`${item.hunger > 0 ? '+' : ''}${item.hunger}🍗`);
+        if (item.thirst) statParts.push(`${item.thirst > 0 ? '+' : ''}${item.thirst}💧`);
+        statParts.push(`+${item.mood}💗 +${item.exp}⭐`);
+
+        if (foodTab === 'bag') {
+          const actionText = item.type === 'drink' ? '喝掉' : '餵食';
+          card.innerHTML = `
+            <div class="food-info">
+              <div class="food-name">${item.icon} ${item.name} x${count} ${isWished ? '<span class="wish-tag">✨想吃</span>' : ''}</div>
+              <div class="food-stats">${statParts.join(' ')}</div>
+            </div>
+            <button class="mini-btn" ${count <= 0 ? 'disabled' : ''}>${actionText}</button>
+          `;
+          const btn = card.querySelector('button');
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            consumeItem(item.id);
+          });
+        } else {
+          const canBuy = unlocked && petData.coins >= item.price;
+          const statusSub = unlocked
+            ? `庫存:${count} | ${statParts.join(' ')}`
+            : `🔒 需達 Lv.${item.unlockLv} 解鎖`;
+          const btnLabel = unlocked ? '購買' : `Lv.${item.unlockLv}`;
+
+          card.innerHTML = `
+            <div class="food-info">
+              <div class="food-name">${item.icon} ${item.name} (${item.price}🪙)</div>
+              <div class="food-stats">${statusSub}</div>
+            </div>
+            <button class="mini-btn" ${!canBuy ? 'disabled' : ''}>${btnLabel}</button>
+          `;
+          const btn = card.querySelector('button');
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            buyItem(item.id);
+          });
+        }
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function openIdlePicker() {
+      const pool = getUnlockedIdleImages();
+      if (!pool.some((item) => item.id === previewIdleId)) {
+        previewIdleId = getCurrentIdleImageObj().id;
+      }
+      renderIdlePicker();
+      closeAllModals();
+      idlePickerPanel.classList.add('show');
+    }
+
+    function renderIdlePicker() {
+      const pool = getUnlockedIdleImages();
+      const selectedObj = pool.find((item) => item.id === previewIdleId) || pool[0];
+      previewIdleId = selectedObj.id;
+
+      document.getElementById('idle-preview-img').src = selectedObj.src;
+      document.getElementById('idle-preview-text').textContent = selectedObj.label;
+
+      const listEl = document.getElementById('idle-option-list');
+      listEl.innerHTML = '';
+
+      pool.forEach((item) => {
+        const isSelected = item.id === previewIdleId;
+        const isCurrentApplied = item.id === petData.selectedIdleId;
+        const row = document.createElement('div');
+        row.className = 'idle-option' + (isSelected ? ' selected' : '');
+        row.innerHTML = `
+          <span>${item.label}</span>
+          <span>${isCurrentApplied ? '使用中' : (isSelected ? '預覽中' : '預覽')}</span>
+        `;
+        row.addEventListener('click', (e) => {
+          e.stopPropagation();
+          previewIdleId = item.id;
+          renderIdlePicker();
+        });
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderUI() {
+      petData.hunger = clampStat(petData.hunger);
+      petData.thirst = clampStat(petData.thirst);
+      petData.mood = clampStat(petData.mood);
+      petData.energy = clampStat(petData.energy);
+      petData.bladder = Math.max(0, Math.min(3, Math.round(petData.bladder)));
+      petData.coins = Math.max(0, Math.round(petData.coins));
+      petData.affection = Math.max(0, Math.round(petData.affection));
+
+      ribbonEl.classList.toggle('show', Boolean(petData.ownedRibbon && petData.wearingRibbon));
+      poopItem.classList.toggle('show', Boolean(petData.hasPoop));
+
+      giftBox.classList.toggle('show', petData.pendingGifts > 0);
+      giftBox.textContent = petData.pendingGifts > 1
+        ? `🎁 升級禮物 x${petData.pendingGifts}`
+        : '🎁 升級禮物';
+
+      const poopFlag = petData.hasPoop ? ' · 💩' : '';
+      hudCard.classList.toggle('collapsed', Boolean(petData.hudCollapsed));
+      arrowToggle.textContent = petData.hudCollapsed ? '▸ 狀態' : '▾ 狀態';
+      document.getElementById('mini-summary').textContent =
+        `Lv.${petData.level} · 🪙${petData.coins} · 🚽${petData.bladder}/3${poopFlag}`;
+
+      const expNeed = getExpNeeded(petData.level);
+      document.getElementById('hud-lv-exp').textContent = `Lv.${petData.level} (${petData.exp}/${expNeed}⭐)`;
+      document.getElementById('hud-coins-bladder').textContent = `🪙${petData.coins} · 🚽${petData.bladder}/3${poopFlag}`;
+
+      document.getElementById('hud-val-hunger').textContent = `${petData.hunger}`;
+      document.getElementById('hud-val-thirst').textContent = `${petData.thirst}`;
+      document.getElementById('hud-val-mood').textContent = `${petData.mood}`;
+      document.getElementById('hud-val-energy').textContent = `${petData.energy}`;
+
+      document.getElementById('hud-bar-hunger').style.width = `${petData.hunger}%`;
+      document.getElementById('hud-bar-thirst').style.width = `${petData.thirst}%`;
+      document.getElementById('hud-bar-mood').style.width = `${petData.mood}%`;
+      document.getElementById('hud-bar-energy').style.width = `${petData.energy}%`;
+
+      document.getElementById('hud-btn-sleep').textContent = state === 'sleep' ? '☀️醒' : '💤睡';
+
+      const idleObj = getCurrentIdleImageObj();
+      const modeText = MODE_LABELS[petData.moveMode] || '定點模式';
+      menuModeTrigger.textContent = `🧭 ${modeText} ▸`;
+
+      document.querySelectorAll('#mode-submenu .submenu-item').forEach((el) => {
+        el.classList.toggle('active', el.dataset.mode === petData.moveMode);
+      });
+
+      document.getElementById('panel-title').textContent = `🐷 小豬 Lv.${petData.level}`;
+      document.getElementById('val-hunger').textContent = `${petData.hunger}/100`;
+      document.getElementById('val-thirst').textContent = `${petData.thirst}/100`;
+      document.getElementById('val-mood').textContent = `${petData.mood}/100`;
+      document.getElementById('val-energy').textContent = `${petData.energy}/100`;
+      document.getElementById('val-exp').textContent = `${petData.exp}/${expNeed}`;
+      document.getElementById('val-coins').textContent = `${petData.coins}`;
+      document.getElementById('val-bladder').textContent = `${petData.bladder}/3`;
+
+      document.getElementById('bar-hunger').style.width = `${petData.hunger}%`;
+      document.getElementById('bar-thirst').style.width = `${petData.thirst}%`;
+      document.getElementById('bar-mood').style.width = `${petData.mood}%`;
+      document.getElementById('bar-energy').style.width = `${petData.energy}%`;
+      document.getElementById('bar-exp').style.width = `${Math.min(100, (petData.exp / expNeed) * 100)}%`;
+
+      const btnRibbon = document.getElementById('btn-ribbon');
+      if (!petData.ownedRibbon) {
+        btnRibbon.textContent = '購買';
+      } else if (petData.wearingRibbon) {
+        btnRibbon.textContent = '脫下';
+      } else {
+        btnRibbon.textContent = '穿戴';
+      }
+
+      const checkedToday = petData.checkedDates.includes(getDateKey());
+      menuCalendar.textContent = checkedToday ? '📅 打卡月曆 (已簽)' : '📅 每日打卡月曆';
+      menuSleep.textContent = state === 'sleep' ? '☀️ 叫醒小豬' : '💤 睡覺休息';
+
+      if (state === 'idle') {
+        pet.src = idleObj.src;
+      }
+
+      if (calendarPanel.classList.contains('show')) {
+        renderCalendar();
+      }
+      if (foodPanel.classList.contains('show')) {
+        renderFoodPanel();
+      }
+      if (idlePickerPanel.classList.contains('show')) {
+        renderIdlePicker();
+      }
+    }
+
+    arrowToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      petData.hudCollapsed = !petData.hudCollapsed;
+      saveData();
+      renderUI();
+    });
+
+    function stopWalkTimers() {
+      clearInterval(walkFrameTimer);
+      clearInterval(walkMoveTimer);
+      walkFrameTimer = null;
+      walkMoveTimer = null;
+      isMovingStep = false;
+    }
+
+    function stopRandomWalkTimer() {
+      clearTimeout(randomWalkCycleTimer);
+      randomWalkCycleTimer = null;
+    }
+
+    function stopSleepTimer() {
+      clearInterval(sleepRegenTimer);
+      sleepRegenTimer = null;
+    }
+
+    function updateFacing() {
+      if (walkDir === 1) {
+        pet.classList.add('flip-right');
+      } else {
+        pet.classList.remove('flip-right');
+      }
+    }
+
+    function startWalking(dir = null, autoStopAfterMs = 0) {
+      stopWalkTimers();
+      stopRandomWalkTimer();
+      stopSleepTimer();
+      clearTimeout(stateTimer);
+
+      walkDir = (dir === -1 || dir === 1) ? dir : (Math.random() < 0.5 ? -1 : 1);
+      updateFacing();
+
+      state = 'walk';
+      pet.classList.remove('idle-anim');
+      walkIndex = 0;
+      pet.src = STATIC_IMAGES.walk[walkIndex];
+      renderUI();
+
+      walkFrameTimer = setInterval(() => {
+        if (state !== 'walk') return;
+        walkIndex = (walkIndex + 1) % STATIC_IMAGES.walk.length;
+        pet.src = STATIC_IMAGES.walk[walkIndex];
+      }, 180);
+
+      walkMoveTimer = setInterval(async () => {
+        if (state !== 'walk' || isDragging || isMovingStep) return;
+        isMovingStep = true;
+
+        try {
+          const [curX, curY] = await ipcRenderer.invoke('get-window-position');
+          const bounds = await ipcRenderer.invoke('get-screen-bounds');
+
+          const winWidth = 260;
+          const minX = bounds.x;
+          const maxX = Math.max(minX, bounds.x + bounds.width - winWidth);
+
+          let nextX = curX + 3 * walkDir;
+
+          if (nextX <= minX) {
+            nextX = minX;
+            walkDir = 1;
+            updateFacing();
+          } else if (nextX >= maxX) {
+            nextX = maxX;
+            walkDir = -1;
+            updateFacing();
+          }
+
+          ipcRenderer.send('set-window-position', { x: nextX, y: curY });
+        } finally {
+          isMovingStep = false;
+        }
+      }, 35);
+
+      if (autoStopAfterMs > 0) {
+        randomWalkCycleTimer = setTimeout(() => {
+          if (state === 'walk' && petData.moveMode === 'random') {
+            setState('idle');
+            scheduleNextRandomWalk();
+          }
+        }, autoStopAfterMs);
+      }
+    }
+
+    function scheduleNextRandomWalk() {
+      stopRandomWalkTimer();
+      if (petData.moveMode !== 'random' || state === 'sleep') return;
+      const waitMs = 5000 + Math.floor(Math.random() * 5000);
+      randomWalkCycleTimer = setTimeout(() => {
+        if (petData.moveMode === 'random' && state === 'idle' && !isDragging) {
+          const walkDuration = 3500 + Math.floor(Math.random() * 3500);
+          startWalking(null, walkDuration);
+        }
+      }, waitMs);
+    }
+
+    function applyMoveMode() {
+      stopWalkTimers();
+      stopRandomWalkTimer();
+
+      if (state === 'sleep') {
+        renderUI();
+        return;
+      }
+
+      if (petData.moveMode === 'walk') {
+        startWalking();
+      } else if (petData.moveMode === 'random') {
+        setState('idle');
+        scheduleNextRandomWalk();
+      } else {
+        setState('idle');
+      }
+      renderUI();
+    }
+
+    function selectMoveMode(mode) {
+      if (!MODE_LABELS[mode]) return;
+      petData.moveMode = mode;
+      saveData();
+      hideMenus();
+      applyMoveMode();
+      showBubble(`🧭 已切換為「${MODE_LABELS[mode]}」`);
+    }
+
+    function setState(newState, duration = 0, message = '', customSrc = null) {
+      clearTimeout(stateTimer);
+      if (newState !== 'walk') {
+        stopWalkTimers();
+      }
+      if (newState !== 'sleep') {
+        stopSleepTimer();
+      }
+
+      state = newState;
+
+      if (customSrc) {
+        pet.src = customSrc;
+      } else if (newState === 'idle') {
+        pet.src = getCurrentIdleImageObj().src;
+      } else if (newState === 'drag') {
+        pet.src = sessionDragImage;
+      } else if (newState === 'pat') {
+        pet.src = pickRandom(PAT_IMAGES);
+      } else if (newState === 'sleep') {
+        pet.src = pickRandom(SLEEP_IMAGES);
+      } else if (newState === 'mischief') {
+        pet.src = pickRandom(MISCHIEF_IMAGES);
+      } else if (newState === 'drink') {
+        pet.src = pickRandom(DRINK_IMAGES);
+      } else {
+        pet.src = STATIC_IMAGES[newState] || getCurrentIdleImageObj().src;
+      }
+
+      if (newState === 'idle') {
+        pet.classList.add('idle-anim');
+      } else {
+        pet.classList.remove('idle-anim');
+      }
+
+      if (message) {
+        showBubble(message, duration > 0 ? duration : 2200);
+      }
+
+      renderUI();
+
+      if (duration > 0) {
+        stateTimer = setTimeout(() => {
+          if (state === 'sleep') return;
+          if (petData.moveMode === 'walk') {
+            startWalking();
+          } else {
+            setState('idle');
+            if (petData.moveMode === 'random') {
+              scheduleNextRandomWalk();
+            }
+          }
+        }, duration);
+      }
+    }
+
+    function toggleSleep() {
+      if (state === 'sleep') {
+        stopSleepTimer();
+        setState('idle', 0, '伸個懶腰～醒來啦！');
+        if (petData.moveMode === 'walk') {
+          startWalking();
+        } else if (petData.moveMode === 'random') {
+          scheduleNextRandomWalk();
+        }
+        return;
+      }
+
+      stopWalkTimers();
+      stopRandomWalkTimer();
+      setState('sleep', 0, '💤 Zzz... 睡覺快速回體力中');
+
+      sleepRegenTimer = setInterval(() => {
+        if (state !== 'sleep') {
+          stopSleepTimer();
+          return;
+        }
+        petData.energy = clampStat(petData.energy + 8);
+        petData.mood = clampStat(petData.mood + 1);
+        saveData();
+        renderUI();
+
+        if (petData.energy >= 100) {
+          stopSleepTimer();
+          setState('idle', 2200, '體力全滿！醒來囉～');
+          if (petData.moveMode === 'walk') {
+            startWalking();
+          } else if (petData.moveMode === 'random') {
+            scheduleNextRandomWalk();
+          }
+        }
+      }, 5000);
+    }
+
+    function buyItem(itemId) {
+      const item = CONSUMABLES.find((f) => f.id === itemId);
+      if (!item) return;
+      if (!isItemUnlocked(item)) {
+        showBubble(`🔒 ${item.name} 需要 Lv.${item.unlockLv} 才能購買喔！`);
+        return;
+      }
+      if (petData.coins < item.price) {
+        showBubble(`金幣不夠買 ${item.name} 喔！`);
+        return;
+      }
+      petData.coins -= item.price;
+      petData.inventory[item.id] = (petData.inventory[item.id] || 0) + 1;
+      saveData();
+      renderUI();
+      showBubble(`🛒 買了 ${item.icon}${item.name}！`);
+    }
+
+    function scheduleBladderAccidentIfNeeded() {
+      clearTimeout(bladderOverflowTimer);
+      if (petData.bladder < 3 || petData.hasPoop) return;
+
+      bladderOverflowTimer = setTimeout(() => {
+        if (petData.bladder >= 3 && !petData.hasPoop) {
+          petData.hasPoop = true;
+          petData.bladder = 0;
+          petData.mood = clampStat(petData.mood - 6);
+          saveData();
+          renderUI();
+          setState('mischief', 2400, '💩 憋不住啦～原地留下一坨大便！');
+        }
+      }, 15000);
+    }
+
+    function consumeItem(itemId) {
+      const item = CONSUMABLES.find((f) => f.id === itemId);
+      if (!item) return;
+      const count = petData.inventory[item.id] || 0;
+      if (count <= 0) {
+        showBubble(`背包裡沒有 ${item.icon}${item.name} 囉！`);
+        return;
+      }
+
+      if (item.type === 'food' && petData.hunger >= 95) {
+        showBubble('🍗 肚子快撐圓啦（飽食95+），晚點再吃～先幫你留著！', 2400);
+        return;
+      }
+
+      const matchedWish = wishedItemId === item.id;
+      if (matchedWish) {
+        wishedItemId = null;
+      }
+
+      petData.inventory[item.id] = count - 1;
+      if (item.hunger) petData.hunger = clampStat(petData.hunger + item.hunger);
+      if (item.thirst) petData.thirst = clampStat(petData.thirst + item.thirst);
+      petData.mood = clampStat(petData.mood + item.mood + (matchedWish ? 5 : 0));
+      petData.affection += 1 + (matchedWish ? 2 : 0);
+
+      let bladderFullMsg = '';
+      if (item.id === 'milktea') {
+        petData.bladder = Math.min(3, petData.bladder + 1);
+        if (petData.bladder >= 3) {
+          bladderFullMsg = '（🚽 尿意滿了，快去上廁所！）';
+          scheduleBladderAccidentIfNeeded();
+        }
+      }
+
+      const totalExpGain = item.exp + (matchedWish ? 5 : 0);
+      const leveledUp = gainExpAndCheckLevel(totalExpGain);
+      saveData();
+
+      closeAllModals();
+
+      let msg = `${item.msg}（+${totalExpGain}⭐）${bladderFullMsg}`;
+      if (matchedWish) {
+        msg = `✨ 猜中許願啦！${item.msg}（+${totalExpGain}⭐ +2🎀）${bladderFullMsg}`;
+      }
+      if (leveledUp) {
+        msg += ` 升到 Lv.${petData.level}（有新禮物🎁）`;
+      }
+
+      const animState = item.type === 'drink' ? 'drink' : 'eat';
+      setState(animState, 2200, msg);
+    }
+
+    function triggerFoodWish() {
+      const unlockedItems = CONSUMABLES.filter((f) => isItemUnlocked(f));
+      const pool = unlockedItems.length > 0 ? unlockedItems : [CONSUMABLES[0]];
+      const picked = pickRandom(pool);
+      wishedItemId = picked.id;
+      showBubble(`✨ 好想吃／喝 ${picked.icon} ${picked.name} 喔…`, 3200);
+    }
+
+    function triggerRanEvent() {
+      const ev = pickRandom(RAN_EVENTS);
+      setState('ran', 1800, ev.msg, ev.src);
+    }
+
+    function doDailyCheckIn() {
+      const todayKey = getDateKey();
+      if (petData.checkedDates.includes(todayKey)) {
+        showBubble('今天已經打卡領過獎勵囉～');
+        return;
+      }
+
+      const rewardCoins = getCheckinCoinsByEnergy(petData.energy);
+      const bonusCoins = rewardCoins - 20;
+
+      petData.checkedDates.push(todayKey);
+      petData.coins += rewardCoins;
+      petData.inventory.apple = (petData.inventory.apple || 0) + 2;
+      petData.affection += 2;
+      saveData();
+      renderUI();
+
+      closeAllModals();
+      const bonusText = bonusCoins > 0 ? `（含體力+${bonusCoins}🪙）` : '';
+      setState('pat', 2600, `📅 打卡成功！獲得 +${rewardCoins}🪙${bonusText} 與 +2🍎！`);
+    }
+
+    function playTogether() {
+      if (state === 'sleep') {
+        showBubble('小豬還在睡覺喔，先叫醒牠吧！');
+        return;
+      }
+      if (petData.energy < 8) {
+        showBubble('⚡ 體力不足（需 8），先睡覺或休息一下吧！');
+        return;
+      }
+
+      petData.mood = clampStat(petData.mood + 10);
+      petData.energy = clampStat(petData.energy - 8);
+      petData.coins += 4;
+      petData.affection += 1;
+      const leveledUp = gainExpAndCheckLevel(8);
+      saveData();
+
+      const msg = leveledUp
+        ? `🎾 玩得好開心！升到 Lv.${petData.level}（+4🪙）`
+        : '😜 嘿嘿～玩耍中（+4🪙 -8⚡ +8⭐）';
+      setState('mischief', 2200, msg);
+    }
+
+    function goToilet() {
+      if (state === 'sleep') {
+        showBubble('先叫醒小豬再去上廁所喔！');
+        return;
+      }
+      clearTimeout(bladderOverflowTimer);
+      petData.bladder = 0;
+      petData.mood = clampStat(petData.mood + 4);
+      saveData();
+      setState('toilet', 2000, '🚽 噓噓完成～清爽多啦！');
+    }
+
+    poopItem.addEventListener('click', (e) => {
+      e.stopPropagation();
+      petData.hasPoop = false;
+      petData.mood = clampStat(petData.mood + 3);
+      saveData();
+      renderUI();
+      showBubble('🧹 把大便清乾淨啦！');
+    });
+
+    giftBox.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (petData.pendingGifts <= 0) return;
+      petData.pendingGifts -= 1;
+      petData.coins += 25;
+      petData.inventory.apple = (petData.inventory.apple || 0) + 1;
+      petData.inventory.milktea = (petData.inventory.milktea || 0) + 1;
+
+      const newUnlock = LEVEL_IDLE_IMAGES.find((item) => item.unlockLv === petData.level);
+      saveData();
+      renderUI();
+
+      if (newUnlock) {
+        setState('pat', 2600, `🎁 拆禮物！+25🪙 +1🍎 +1🧋，解鎖待機圖 ${newUnlock.label}！`);
+      } else {
+        setState('pat', 2400, '🎁 拆禮物！獲得 +25🪙 +1🍎 +1🧋！');
+      }
+    });
+
+    document.getElementById('hud-btn-food').addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeAllModals();
+      renderFoodPanel();
+      foodPanel.classList.add('show');
+    });
+
+    document.getElementById('hud-btn-calendar').addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeAllModals();
+      renderCalendar();
+      calendarPanel.classList.add('show');
+    });
+
+    document.getElementById('hud-btn-idle-picker').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openIdlePicker();
+    });
+
+    document.getElementById('hud-btn-sleep').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleSleep();
+    });
+
+    document.getElementById('close-calendar').addEventListener('click', () => calendarPanel.classList.remove('show'));
+    document.getElementById('close-food').addEventListener('click', () => foodPanel.classList.remove('show'));
+    document.getElementById('close-idle-picker').addEventListener('click', () => idlePickerPanel.classList.remove('show'));
+    document.getElementById('close-panel').addEventListener('click', () => statusPanel.classList.remove('show'));
+
+    document.getElementById('btn-checkin').addEventListener('click', doDailyCheckIn);
+
+    document.getElementById('btn-apply-idle').addEventListener('click', () => {
+      petData.selectedIdleId = previewIdleId;
+      saveData();
+      if (state === 'idle') {
+        pet.src = getCurrentIdleImageObj().src;
+      }
+      renderUI();
+      idlePickerPanel.classList.remove('show');
+      showBubble(`🖼️ 已套用：${getCurrentIdleImageObj().label}`);
+    });
+
+    document.getElementById('tab-bag').addEventListener('click', () => {
+      foodTab = 'bag';
+      renderFoodPanel();
+    });
+
+    document.getElementById('tab-shop').addEventListener('click', () => {
+      foodTab = 'shop';
+      renderFoodPanel();
+    });
+
+    petWrapper.addEventListener('dragstart', (e) => e.preventDefault());
+
+    petWrapper.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || calendarPanel.classList.contains('show') || foodPanel.classList.contains('show') || idlePickerPanel.classList.contains('show') || statusPanel.classList.contains('show')) {
+        return;
+      }
+      e.preventDefault();
+      hideMenus();
+
+      isPointerDown = true;
+      isDragging = false;
+      downClientX = e.clientX;
+      downClientY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isPointerDown || isDragging) return;
+      const moveDist = Math.hypot(e.clientX - downClientX, e.clientY - downClientY);
+      if (moveDist > 4) {
+        isDragging = true;
+        stopWalkTimers();
+        stopRandomWalkTimer();
+        stopSleepTimer();
+        clearTimeout(stateTimer);
+        petWrapper.classList.add('dragging');
+        setState('drag', 0, '哇～被抱起來囉！');
+        ipcRenderer.send('drag-start');
+      }
+    });
+
+    function finishPointer(e) {
+      if (!isPointerDown) return;
+      const wasDragging = isDragging;
+      isPointerDown = false;
+      isDragging = false;
+      petWrapper.classList.remove('dragging');
+      ipcRenderer.send('drag-end');
+
+      if (wasDragging) {
+        if (petData.moveMode === 'walk') {
+          startWalking();
+        } else {
+          setState('idle');
+          if (petData.moveMode === 'random') {
+            scheduleNextRandomWalk();
+          }
+        }
+        return;
+      }
+
+      if (e && e.button === 0) {
+        if (state === 'sleep') {
+          toggleSleep();
+          return;
+        }
+
+        const now = Date.now();
+        clickTimestamps = clickTimestamps.filter((t) => now - t < 2500);
+        clickTimestamps.push(now);
+
+        if (clickTimestamps.length >= 4) {
+          clickTimestamps = [];
+          setState('question', 2000, '❓ 嗯？一直戳做什麼啦？');
+          return;
+        }
+
+        patExpTimestamps = patExpTimestamps.filter((t) => now - t < PAT_EXP_WINDOW_MS);
+        const canGainPatExp = patExpTimestamps.length < PAT_EXP_MAX_COUNT;
+
+        let leveledUp = false;
+        if (canGainPatExp) {
+          patExpTimestamps.push(now);
+          petData.mood = clampStat(petData.mood + 3);
+          petData.affection += 1;
+          leveledUp = gainExpAndCheckLevel(2);
+        } else {
+          petData.mood = clampStat(petData.mood + 1);
+        }
+        saveData();
+
+        let msg = '💗 摸摸頭好舒服～（+3💗 +2⭐）';
+        if (!canGainPatExp) {
+          msg = '💗 5分鐘內摸頭經驗已達 10/10，先休息一下吧～';
+        } else if (leveledUp) {
+          msg = `💗 摸摸好舒服！升到 Lv.${petData.level}（有新禮物🎁）`;
+        }
+
+        setState('pat', 1600, msg);
+      }
+    }
+
+    window.addEventListener('mouseup', finishPointer);
+    window.addEventListener('blur', () => {
+      if (isDragging) {
+        finishPointer(null);
+      }
+    });
+
+    // Q1：右鍵選單盡量放在小豬左側或上方，避免擋到小豬本體
+    petWrapper.addEventListener('contextmenu', (e) => {
+	  e.preventDefault();
+	  closeAllModals();
+	  renderUI();
+
+	  menu.style.visibility = 'hidden';
+	  menu.style.display = 'block';
+
+	  const menuRect = menu.getBoundingClientRect();
+	  const petRect = petWrapper.getBoundingClientRect();
+
+	  // 主選單固定出現在小豬右側
+	  let left = petRect.right + 4;
+
+	  // 如果空間不足，仍盡量靠右並限制在視窗內
+	  left = Math.min(
+		left,
+		window.innerWidth - menuRect.width - 4
+	  );
+
+	  let top = petRect.top - 10;
+	  top = Math.max(
+		4,
+		Math.min(top, window.innerHeight - menuRect.height - 4)
+	  );
+
+	  menu.style.left = `${left}px`;
+	  menu.style.top = `${top}px`;
+	  menu.style.visibility = 'visible';
+	});
+
+    // Q3：模式子選單從主選單右邊長出來
+    
+	function openModeSubmenu() {
+	  const menuRect = menu.getBoundingClientRect();
+	  const triggerRect = menuModeTrigger.getBoundingClientRect();
+
+	  modeSubmenu.style.visibility = 'hidden';
+	  modeSubmenu.classList.add('show');
+
+	  const subRect = modeSubmenu.getBoundingClientRect();
+
+	  // 子選單固定接在主選單右側
+	  let subLeft = menuRect.right + 4;
+
+	  // 避免超出視窗
+	  subLeft = Math.min(
+		subLeft,
+		window.innerWidth - subRect.width - 4
+	  );
+
+	  const subTop = Math.max(
+		4,
+		Math.min(
+		  triggerRect.top,
+		  window.innerHeight - subRect.height - 4
+		)
+	  );
+
+	  modeSubmenu.style.left = `${subLeft}px`;
+	  modeSubmenu.style.top = `${subTop}px`;
+	  modeSubmenu.style.visibility = 'visible';
+	}
+
+
+    menuModeTrigger.addEventListener('mouseenter', openModeSubmenu);
+    menuModeTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openModeSubmenu();
+    });
+
+    document.querySelectorAll('#mode-submenu .submenu-item').forEach((item) => {
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectMoveMode(item.dataset.mode);
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menu.contains(e.target) && !modeSubmenu.contains(e.target)) {
+        hideMenus();
+      }
+    });
+
+    menuCalendar.addEventListener('click', () => {
+      hideMenus();
+      closeAllModals();
+      renderCalendar();
+      calendarPanel.classList.add('show');
+    });
+
+    document.getElementById('menu-food').addEventListener('click', () => {
+      hideMenus();
+      closeAllModals();
+      renderFoodPanel();
+      foodPanel.classList.add('show');
+    });
+
+    document.getElementById('menu-play').addEventListener('click', () => {
+      hideMenus();
+      playTogether();
+    });
+
+    document.getElementById('menu-toilet').addEventListener('click', () => {
+      hideMenus();
+      goToilet();
+    });
+
+    menuSleep.addEventListener('click', () => {
+      hideMenus();
+      toggleSleep();
+    });
+
+    document.getElementById('menu-switch-idle').addEventListener('click', () => {
+      hideMenus();
+      openIdlePicker();
+    });
+
+    document.getElementById('menu-status').addEventListener('click', () => {
+      hideMenus();
+      closeAllModals();
+      renderUI();
+      statusPanel.classList.add('show');
+    });
+
+    document.getElementById('btn-ribbon').addEventListener('click', () => {
+      if (!petData.ownedRibbon) {
+        if (petData.coins < 50) {
+          showBubble('金幣不夠 50 喔，去打卡或玩耍賺金幣吧！');
+          return;
+        }
+        petData.coins -= 50;
+        petData.ownedRibbon = true;
+        petData.wearingRibbon = true;
+        saveData();
+        renderUI();
+        showBubble('🎀 獲得蝴蝶結並戴上啦！');
+        return;
+      }
+
+      petData.wearingRibbon = !petData.wearingRibbon;
+      saveData();
+      renderUI();
+      showBubble(petData.wearingRibbon ? '🎀 戴上蝴蝶結了！' : '把蝴蝶結收起來囉～');
+    });
+
+    document.getElementById('btn-reset-daily').addEventListener('click', () => {
+      const todayKey = getDateKey();
+      petData.checkedDates = petData.checkedDates.filter((d) => d !== todayKey);
+      saveData();
+      renderUI();
+      showBubble('🧪 已取消今日打卡！');
+    });
+
+    document.getElementById('btn-add-coins').addEventListener('click', () => {
+      petData.coins += 50;
+      saveData();
+      renderUI();
+      showBubble('🧪 測試獲得 +50🪙！');
+    });
+
+    document.getElementById('menu-quit').addEventListener('click', () => {
+      ipcRenderer.send('close-app');
+    });
+
+    setInterval(() => {
+      if ((state === 'idle' || state === 'walk') && !isDragging && !calendarPanel.classList.contains('show') && !foodPanel.classList.contains('show') && !idlePickerPanel.classList.contains('show') && !statusPanel.classList.contains('show')) {
+        const roll = Math.random();
+        if (roll < 0.28) {
+          triggerRanEvent();
+        } else if (roll < 0.56) {
+          triggerFoodWish();
+        }
+      }
+    }, 18000);
+
+    setInterval(() => {
+      if (state !== 'sleep') {
+        petData.energy = clampStat(petData.energy + 2);
+        saveData();
+        renderUI();
+      }
+    }, 300000);
+
+    setInterval(() => {
+      if (state === 'sleep') return;
+      petData.hunger = clampStat(petData.hunger - 1);
+      petData.thirst = clampStat(petData.thirst - 1);
+
+      if (petData.hunger < 25 || petData.thirst < 25) {
+        petData.mood = clampStat(petData.mood - 1);
+        if (state === 'idle' && !calendarPanel.classList.contains('show') && !foodPanel.classList.contains('show') && !idlePickerPanel.classList.contains('show') && !statusPanel.classList.contains('show')) {
+          const msg = petData.thirst < petData.hunger
+            ? '💧 有點口渴了，想喝杯珍珠奶茶～'
+            : '🍗 肚子有點餓餓了…';
+          showBubble(msg, 2500);
+        }
+      }
+      saveData();
+      renderUI();
+    }, 480000);
+
+    if (petData.bladder >= 3 && !petData.hasPoop) {
+      scheduleBladderAccidentIfNeeded();
+    }
+
+    renderUI();
+    applyMoveMode();
+  </script>
+</body>
+</html>
